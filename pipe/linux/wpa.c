@@ -56,7 +56,15 @@ typedef struct {
     int from_socket;
     int to_socket;
     struct sockaddr_in to_address;
+    // Optional copy of everything relayed (see pipe_mirror), -1 if none
+    int mirror_socket;
+    struct sockaddr_in mirror_address;
 } relay_ports;
+
+// Set by '-mirror': also send video and audio from the console to
+// 127.0.0.1 (port + VANILLA_PIPE_MIRROR_PORT_OFFSET) for vanilla-watch. The
+// copy uses its own socket, so the client connection is unaffected.
+int pipe_mirror = 0;
 
 struct sync_args {
     const char *wireless_interface;
@@ -707,6 +715,11 @@ void *do_relay(void *data)
             inet_ntop(AF_INET, &ports->to_address.sin_addr, ip, sizeof(ip));
             nlprint("FAILED TO SENDTO %s:%u (%i)", ip, ntohs(ports->to_address.sin_port), errno);
         }
+
+        if (ports->mirror_socket != -1) {
+            // Best effort; nobody may be listening
+            sendto(ports->mirror_socket, buf, read_size, 0, (const struct sockaddr *) &ports->mirror_address, sizeof(ports->mirror_address));
+        }
     }
     return NULL;
 }
@@ -718,6 +731,7 @@ relay_ports create_ports(int from_socket, int to_socket,
     ports.from_socket = from_socket;
     ports.to_socket = to_socket;
     ports.to_address = *to_addr;
+    ports.mirror_socket = -1;
     return ports;
 }
 
@@ -773,6 +787,19 @@ void *open_relay(void *data)
     struct sockaddr_in frontend_addr = info->client;
     frontend_addr.sin_port = htons(port);
 
+    // Mirror video and audio to vanilla-watch if requested
+    int mirror_socket = -1;
+    struct sockaddr_in mirror_addr = {0};
+    if (pipe_mirror && (port == PORT_VID || port == PORT_AUD)) {
+        mirror_socket = socket(AF_INET, SOCK_DGRAM, 0);
+        mirror_addr.sin_family = AF_INET;
+        mirror_addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        mirror_addr.sin_port = htons(port + VANILLA_PIPE_MIRROR_PORT_OFFSET);
+        if (mirror_socket != -1) {
+            nlprint("MIRRORING PORT %u TO 127.0.0.1:%u", port, port + VANILLA_PIPE_MIRROR_PORT_OFFSET);
+        }
+    }
+
     // nlprint("ENTERING MAIN LOOP");
     while (are_relays_running()) {
         nlprint("STARTED RELAYS");
@@ -780,6 +807,11 @@ void *open_relay(void *data)
             from_console, from_frontend, &frontend_addr);
         relay_ports frontend_to_console = create_ports(
             from_frontend, from_console, &console_addr);
+
+        if (mirror_socket != -1) {
+            console_to_frontend.mirror_socket = mirror_socket;
+            console_to_frontend.mirror_address = mirror_addr;
+        }
 
         pthread_t a_thread, b_thread;
         pthread_create(&a_thread, NULL, do_relay, &console_to_frontend);
@@ -796,6 +828,9 @@ void *open_relay(void *data)
     ret = 0;
 
 close_frontend_connection:
+    if (mirror_socket != -1) {
+        close(mirror_socket);
+    }
     close(from_frontend);
 
 close_console_connection:

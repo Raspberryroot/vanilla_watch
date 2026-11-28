@@ -122,6 +122,11 @@ int vanilla_start(uint32_t server_address, vanilla_bssid_t bssid, vanilla_psk_t 
     return vanilla_start_internal(server_address, bssid, psk, connect_as_gamepad_internal, 0);
 }
 
+int vanilla_start_watch(uint16_t port_offset)
+{
+    return vanilla_start_internal(0, (vanilla_bssid_t){.bssid = {0}}, (vanilla_psk_t){.psk = {0}}, watch_internal, (void *) (uintptr_t) port_offset);
+}
+
 void vanilla_stop()
 {
     // Signal to all other threads to exit gracefully

@@ -6,6 +6,8 @@
 #include "vanilla.h"
 #include "wpa.h"
 
+extern int pipe_mirror;
+
 int main(int argc, const char **argv)
 {
     if (geteuid() != 0) {
@@ -39,6 +41,9 @@ int main(int argc, const char **argv)
         nlprint("");
         nlprint("External logging can be enabled with '-log <log-file>'.");
         nlprint("");
+        nlprint("With '-mirror' (UDP mode), video and audio are also sent to this computer's");
+        nlprint("vanilla-watch, so you can watch what the connected client sees.");
+        nlprint("");
 
         return 1;
     }
@@ -53,6 +58,8 @@ int main(int argc, const char **argv)
             udp_mode = 1;
         } else if (!strcmp(argv[i], "-local")) {
             local_mode = 1;
+        } else if (!strcmp(argv[i], "-mirror")) {
+            pipe_mirror = 1;
         } else if (!strcmp(argv[i], "-log")) {
             // Increment index
             i++;

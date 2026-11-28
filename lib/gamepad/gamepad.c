@@ -284,6 +284,61 @@ exit_pipe:
         close(skt);
 }
 
+// Receive-only mode for vanilla-watch: picks up the video and audio that
+// vanilla-pipe mirrors to this machine ('-mirror') while another client plays.
+// Never sends input; only IDR requests (so the picture can start), which go to
+// the local pipe and on to the console like a normal client's would.
+void watch_internal(thread_data_t *data)
+{
+    clear_interrupt();
+
+    uint16_t offset = (uint16_t) (uintptr_t) data->thread_data;
+
+    // IDR requests: send_to_console() targets SERVER_ADDRESS:(port - 100),
+    // which on this machine is the pipe's client-facing message port
+    SERVER_ADDRESS = inet_addr("127.0.0.1");
+
+    gamepad_context_t info;
+    memset(&info, 0, sizeof(info));
+    info.event_loop = data->event_loop;
+    info.socket_hid = -1;
+    info.socket_cmd = -1;
+
+    int ret = create_socket(&info.socket_vid, PORT_VID + offset, 0);
+    if (ret != VANILLA_SUCCESS) goto exit;
+
+    ret = create_socket(&info.socket_aud, PORT_AUD + offset, 0);
+    if (ret != VANILLA_SUCCESS) goto exit_vid;
+
+    ret = create_socket(&info.socket_msg, PORT_MSG + offset, 0);
+    if (ret != VANILLA_SUCCESS) goto exit_aud;
+
+    {
+        int cnn = VANILLA_ERR_CONNECTED;
+        push_event(data->event_loop, VANILLA_EVENT_ERROR, &cnn, sizeof(cnn));
+
+        pthread_t video_thread, audio_thread;
+        pthread_create(&video_thread, NULL, listen_video, &info);
+        pthread_create(&audio_thread, NULL, listen_audio, &info);
+
+        wait_for_interrupt();
+
+        pthread_join(video_thread, NULL);
+        pthread_join(audio_thread, NULL);
+    }
+
+    close(info.socket_msg);
+exit_aud:
+    close(info.socket_aud);
+exit_vid:
+    close(info.socket_vid);
+exit:
+    if (ret != VANILLA_SUCCESS) {
+        push_event(info.event_loop, VANILLA_EVENT_ERROR, &ret, sizeof(ret));
+        wait_for_interrupt();
+    }
+}
+
 int install_polkit_internal(thread_data_t *data, int install)
 {
     clear_interrupt();

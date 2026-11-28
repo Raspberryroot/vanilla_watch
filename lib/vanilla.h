@@ -144,6 +144,13 @@ typedef struct {
 int vanilla_start(uint32_t server_address, vanilla_bssid_t bssid, vanilla_psk_t psk);
 int vanilla_sync(uint16_t code, uint32_t server_address);
 
+/**
+ * Watch only: receive the video and audio that vanilla-pipe mirrors to this
+ * machine ('-mirror'), on the usual ports plus port_offset, while another
+ * client is connected. Sends no input. Stop with vanilla_stop().
+ */
+int vanilla_start_watch(uint16_t port_offset);
+
 void vanilla_set_wireless_interface(const char *intf);
 
 int vanilla_install_polkit(uint32_t server_address);

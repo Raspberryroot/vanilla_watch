@@ -6,6 +6,11 @@
 #define VANILLA_PIPE_CMD_SERVER_PORT 51000
 #define VANILLA_PIPE_CMD_CLIENT_PORT 51100
 
+// With vanilla-pipe's '-mirror' option, video and audio from the console are
+// also sent to 127.0.0.1 on their usual port plus this offset, where
+// vanilla-watch can show them.
+#define VANILLA_PIPE_MIRROR_PORT_OFFSET 300
+
 #define VANILLA_PIPE_CC_SYNC 0x80
 #define VANILLA_PIPE_CC_CONNECT 0x81
 #define VANILLA_PIPE_CC_BIND_ACK 0x82

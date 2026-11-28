@@ -56,6 +56,7 @@ typedef struct thread_data_t
 
 void sync_internal(thread_data_t *data);
 void connect_as_gamepad_internal(thread_data_t *data);
+void watch_internal(thread_data_t *data);
 int install_polkit_internal(thread_data_t *data, int install);
 void create_server_sockaddr(struct sockaddr_in *addr, size_t *size, uint16_t port);
 void send_to_sockaddr(int fd, const void *data, size_t data_size, const struct sockaddr_in *sockaddr, size_t sockaddr_size);
