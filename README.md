@@ -1,5 +1,13 @@
 # Vanilla
 
+> **This is an unofficial fork that adds `vanilla-watch`.**
+> `vanilla-pipe -mirror` sends a copy of the GamePad video and audio to the same computer, and `vanilla-watch` shows it in its own window (watch only, no input).
+> Usage: `sudo ./vanilla-pipe -udp -mirror <wifi-interface>`, then `./vanilla-watch` (`--fullscreen`, `--mute`). Build with `-DVANILLA_BUILD_WATCH=ON`.
+> Without `-mirror`, the pipe behaves exactly like upstream, so every normal client (including other ports) keeps working.
+>
+> This feature was written by Claude (Anthropic's AI assistant). Raspberryroot tested it and reported the problems; he did not write the code.
+> All credit for Vanilla itself goes to the [Vanilla developers](https://github.com/vanilla-wiiu/vanilla).
+
 This is a **work-in-progress** software clone of the Wii U gamepad. No warranty is provided and everything should be considered **alpha** at best.
 
 <p align="center">
